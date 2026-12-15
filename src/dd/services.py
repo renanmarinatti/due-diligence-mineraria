@@ -26,7 +26,7 @@ HEADERS = {"User-Agent": "due-diligence-mineraria (projeto de portfolio)"}
 PAGE = 1000
 
 
-def _get(url: str, params: dict, tries: int = 4) -> dict:
+def _get(url: str, params: dict, tries: int = 6) -> dict:
     for attempt in range(tries):
         try:
             response = requests.get(url, params=params, headers=HEADERS, timeout=300)
@@ -38,7 +38,7 @@ def _get(url: str, params: dict, tries: int = 4) -> dict:
         except requests.ConnectionError, requests.Timeout:
             if attempt == tries - 1:
                 raise
-            time.sleep(5 * (attempt + 1))
+            time.sleep(10 * (attempt + 1))  # até 150 s no total: o IBGE derruba rajadas
     raise AssertionError("inalcançável")
 
 

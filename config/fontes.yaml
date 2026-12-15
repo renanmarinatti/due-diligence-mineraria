@@ -48,25 +48,42 @@ camadas:
 # Camadas lidas só em volta de cada processo de registro de extração (retângulo do processo
 # com margem), porque inteiras seriam grandes demais para o que o case usa.
 recortes:
-  alvos: sigmine_mg_registro_extracao.geojson
-  margem_graus: 0.01  # cerca de 1,1 km; a maior faixa de APP de rio é 500 m
-  camadas:
-    - arquivo: sigmine_mg_vizinhos.geojson
-      tipo: arcgis
-      url: https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0
-      filtro: "1 = 1"
-      campos: [PROCESSO, NUMERO, ANO, FASE, SUBS, USO, AREA_HA, UF, ULT_EVENTO, OBJECTID]
-      pagina: 100
-      chave: OBJECTID
-    # A base de 1:100.000 do IBGE não cobre MG (só ES, GO/DF, AL, SE, RS e AC); a de
-    # 1:250.000 cobre o país. A escala grosseira limita a APP, e o case diz isso.
-    - arquivo: ibge_bc250_drenagem.geojson
-      tipo: wfs
-      url: https://geoservicos.ibge.gov.br/geoserver/ows
-      camada: CCAR:BC250_2023_Trecho_Drenagem_L
-      chave: id
-    - arquivo: ibge_bc250_massa_dagua.geojson
-      tipo: wfs
-      url: https://geoservicos.ibge.gov.br/geoserver/ows
-      camada: CCAR:BC250_2023_Massa_Dagua_A
-      chave: id
+  - alvos: sigmine_mg_registro_extracao.geojson
+    margem_graus: 0.01  # cerca de 1,1 km; a maior faixa de APP de rio é 500 m
+    camadas:
+      - &vizinhos
+        arquivo: sigmine_mg_vizinhos.geojson
+        tipo: arcgis
+        url: https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0
+        filtro: "1 = 1"
+        campos: [PROCESSO, NUMERO, ANO, FASE, SUBS, USO, AREA_HA, UF, ULT_EVENTO, OBJECTID]
+        pagina: 100
+        chave: OBJECTID
+      # A base de 1:100.000 do IBGE não cobre MG (só ES, GO/DF, AL, SE, RS e AC); a de
+      # 1:250.000 cobre o país. A escala grosseira limita a APP, e o case diz isso.
+      - &drenagem
+        arquivo: ibge_bc250_drenagem.geojson
+        tipo: wfs
+        url: https://geoservicos.ibge.gov.br/geoserver/ows
+        camada: CCAR:BC250_2023_Trecho_Drenagem_L
+        chave: id
+      - &massa
+        arquivo: ibge_bc250_massa_dagua.geojson
+        tipo: wfs
+        url: https://geoservicos.ibge.gov.br/geoserver/ows
+        camada: CCAR:BC250_2023_Massa_Dagua_A
+        chave: id
+  # As mesmas camadas em volta dos processos em licenciamento, para rodar as regras completas
+  # no estado (E4). Arquivos à parte, para não invalidar os do registro já no manifesto.
+  - alvos: sigmine_mg_licenciamento.geojson
+    margem_graus: 0.01
+    camadas:
+      - <<: *vizinhos
+        arquivo: sigmine_mg_vizinhos_licenciamento.geojson
+        paralelo: 4  # 2.208 retângulos; quatro pedidos ao mesmo tempo
+      - <<: *drenagem
+        arquivo: ibge_bc250_drenagem_licenciamento.geojson
+        paralelo: 2  # com 4, o IBGE derrubou as conexões
+      - <<: *massa
+        arquivo: ibge_bc250_massa_dagua_licenciamento.geojson
+        paralelo: 2  # com 4, o IBGE derrubou as conexões

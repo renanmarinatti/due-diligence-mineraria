@@ -6,8 +6,9 @@ from dd import rules
 CONFIG = rules.load()
 
 
-def hit(camada, tipo="", distancia=0.0, area=0.0, largura=0.0, categoria=None):
+def hit(camada, tipo="", distancia=0.0, area=0.0, largura=0.0, categoria=None, regime="registro"):
     h = {"camada": camada, "ref": "r", "nome": "n", "tipo": tipo, "distancia_m": distancia}
+    h["regime"] = regime
     h |= {"area_sobreposta_m2": area, "fracao_do_alvo": 0.0, "largura_media_m": largura}
     if categoria:
         h["categoria"] = categoria
@@ -24,6 +25,7 @@ def test_every_rule_is_well_formed():
         assert rule["classe"] in classes
         assert rule["camada"] in CONFIG["busca_m"]
         assert rule["norma"], rule["id"]
+        assert set(rule.get("regime", [])) <= {"registro", "licenciamento"}, rule["id"]
         if "distancia_max_m" in rule:
             assert rule["distancia_max_m"] <= CONFIG["busca_m"][rule["camada"]], rule["id"]
 
@@ -37,6 +39,16 @@ def test_sliver_below_layer_tolerance_is_edge_not_interference():
     )
     # a mesma faixa de 3,9 m é interferência entre processos e borda contra uma UC
     assert rule_of(hit("ucs", "Proteção Integral", area=177, largura=3.9)) == "borda"
+
+
+def test_rights_rule_depends_on_the_target_regime():
+    research = "AUTORIZAÇÃO DE PESQUISA"
+    assert rule_of(hit("direitos_minerarios", research, area=500, largura=20)) == "dm-onerada"
+    licensing = hit("direitos_minerarios", research, area=500, largura=20, regime="licenciamento")
+    assert rule_of(licensing) == "dm-onerada-licenciamento"
+    # regra sem `regime` vale para os dois
+    licensing["tipo"] = "DISPONIBILIDADE"
+    assert rule_of(licensing) == "dm-disponibilidade"
 
 
 def test_touching_with_no_area_is_edge():

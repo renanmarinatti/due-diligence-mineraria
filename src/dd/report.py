@@ -77,15 +77,18 @@ def load_target(arg: str) -> gpd.GeoDataFrame:
         gdf = gpd.read_file(path).set_crs(layers.CRS, allow_override=True)
         geometry = gdf.geometry.union_all()
         return gpd.GeoDataFrame(
-            {"PROCESSO": [path.stem], "FASE": ["poligonal"], "SUBS": [""]},
+            {"PROCESSO": [path.stem], "FASE": ["poligonal"], "SUBS": [""], "regime": "registro"},
             geometry=[geometry],
             crs=layers.CRS,
         )
-    for name in ["sigmine_mg_registro_extracao.geojson", "sigmine_mg_licenciamento.geojson"]:
+    for regime, name in [
+        ("registro", "sigmine_mg_registro_extracao.geojson"),
+        ("licenciamento", "sigmine_mg_licenciamento.geojson"),
+    ]:
         found = layers.processes(layers.RAW / name)
         found = found[found["PROCESSO"] == arg]
         if not found.empty:
-            return found
+            return found.assign(regime=regime)
     raise SystemExit(f"processo {arg} não está nas camadas baixadas de MG")
 
 
@@ -267,7 +270,7 @@ def report_data(target, findings, result) -> dict:
 def build(arg: str) -> Path:
     target = load_target(arg)
     loaded = load_layers()
-    findings, result = analyze(target, loaded, rules.load())
+    findings, result = analyze(target, loaded, rules.load(), regime=target["regime"].iloc[0])
     slug = str(target["PROCESSO"].iloc[0]).replace("/", "-")
     folder = OUT / slug
     folder.mkdir(parents=True, exist_ok=True)

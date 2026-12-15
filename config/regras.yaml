@@ -8,6 +8,8 @@
 #   borda         - sobreposição mais fina que a incerteza das camadas; mostrada, não contada
 #   informacao    - contexto útil, sem efeito por si só
 #
+# `regime: [registro]` ou `[licenciamento]` limita a regra a alvos de um regime; sem a chave,
+# vale para os dois.
 # `conferir: true` marca regra cuja norma ainda precisa ser lida na fonte antes de valer.
 # Nada aqui é parecer jurídico.
 
@@ -120,9 +122,18 @@ regras:
   - id: dm-onerada
     camada: direitos_minerarios
     sobrepoe: true
+    regime: [registro]
     classe: condicionante
     motivo: "Área onerada por direito minerário de terceiro: o registro de extração depende de autorização expressa do titular"
     norma: "Decreto 9.406/2018, art. 8º e art. 13, parágrafo único, I; ANM, serviço Requerer registro de extração mineral (gov.br)"
+  - id: dm-onerada-licenciamento
+    camada: direitos_minerarios
+    sobrepoe: true
+    regime: [licenciamento]
+    classe: condicionante
+    motivo: "Área onerada por direito minerário de terceiro: não é livre para o licenciamento"
+    norma: "Decreto 9.406/2018, art. 8º"
+    conferir: true
 
 # Regras sobre a própria área-alvo, não sobre camadas. A área é a geodésica (no elipsoide),
 # arredondada a duas casas como a ANM registra.

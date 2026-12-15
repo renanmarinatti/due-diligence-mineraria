@@ -31,7 +31,9 @@ class Layers:
 def load_layers() -> Layers:
     ucs = layers.cnuc()
     by_name = {
-        "direitos_minerarios": layers.mining_rights(layers.RAW / "sigmine_mg_vizinhos.geojson"),
+        "direitos_minerarios": layers.mining_rights(
+            *sorted(layers.RAW.glob("sigmine_mg_vizinhos*.geojson"))
+        ),
         "ucs": ucs,
         "terras_indigenas": layers.indigenous_lands(),
         "cavernas": layers.caves(),
@@ -50,15 +52,20 @@ def load_layers() -> Layers:
 
 
 def analyze(
-    targets: gpd.GeoDataFrame, loaded: Layers, config: dict, key: str = "PROCESSO"
+    targets: gpd.GeoDataFrame,
+    loaded: Layers,
+    config: dict,
+    key: str = "PROCESSO",
+    regime: str = "registro",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Achados classificados e veredito por alvo."""
+    """Achados classificados e veredito por alvo. `regime` (registro ou licenciamento) escolhe
+    as regras que só valem para um deles; as regras da própria área só existem no registro."""
     targets = targets.copy()
     targets["area_ha"] = targets.geometry.map(geodesic_area_ha)
     search = config["busca_m"]
     hits = screen(targets, {name: (gdf, search[name]) for name, gdf in loaded.by_name.items()}, key)
-    parts = [rules.classify(hits, config, loaded.extra)]
-    if "alvo" in config:
+    parts = [rules.classify(hits.assign(regime=regime), config, loaded.extra)]
+    if "alvo" in config and regime == "registro":
         parts.append(rules.target_findings(targets, config, key))
     findings = pd.concat(parts, ignore_index=True)
     keep = [c for c in [key, "FASE", "SUBS", "area_ha", "area_registrada_ha"] if c in targets]

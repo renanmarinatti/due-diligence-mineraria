@@ -1,9 +1,11 @@
-"""E4: as regras territoriais em todos os processos de agregado de MG.
+"""E4: as regras completas em todos os processos de agregado de MG.
 
-Registro de extração (548) e licenciamento (5.607 processos) contra as camadas que cobrem o
-estado inteiro: unidades de conservação, terras indígenas e cavernas. Interferência com outros
-processos e APP ficam de fora: os vizinhos e a drenagem só foram baixados em volta dos
-registros de extração (E2), e o relatório da E4 diz isso.
+Registro de extração (548) e licenciamento (5.607 processos) contra todas as camadas: outros
+direitos minerários, unidades de conservação, terras indígenas, cavernas e água. Os vizinhos e
+a drenagem foram baixados em volta dos dois grupos de processos (config/fontes.yaml,
+`recortes`). As regras da própria área (5 ha) só valem para o registro de extração.
+
+Imprime também o veredito só com as camadas territoriais, o recorte da primeira versão da E4.
 
 Uso: uv run python -m dd.e4
 """
@@ -13,30 +15,23 @@ from pathlib import Path
 import pandas as pd
 
 from dd import layers, rules
-from dd.analysis import Layers, analyze, load_layers
+from dd.analysis import analyze, load_layers
 
 OUT = Path("data/interim")
 TERRITORIAL = ["ucs", "terras_indigenas", "cavernas"]
-
-
-def territorial_config(config: dict) -> dict:
-    keep = {k: v for k, v in config.items() if k != "alvo"}
-    keep["regras"] = [r for r in config["regras"] if r["camada"] in TERRITORIAL]
-    keep["busca_m"] = {k: v for k, v in config["busca_m"].items() if k in TERRITORIAL}
-    return keep
+REGIMES = [
+    ("registro", "sigmine_mg_registro_extracao.geojson"),
+    ("licenciamento", "sigmine_mg_licenciamento.geojson"),
+]
 
 
 def main() -> None:
-    full = load_layers()
-    loaded = Layers({k: v for k, v in full.by_name.items() if k in TERRITORIAL}, full.extra)
-    config = territorial_config(rules.load())
+    loaded = load_layers()
+    config = rules.load()
     frames, results = [], []
-    for regime, name in [
-        ("registro de extração", "sigmine_mg_registro_extracao.geojson"),
-        ("licenciamento", "sigmine_mg_licenciamento.geojson"),
-    ]:
+    for regime, name in REGIMES:
         targets = layers.processes(layers.RAW / name)
-        findings, result = analyze(targets, loaded, config)
+        findings, result = analyze(targets, loaded, config, regime=regime)
         frames.append(findings.assign(regime=regime))
         results.append(result.assign(regime=regime))
     findings = pd.concat(frames, ignore_index=True)
@@ -45,7 +40,15 @@ def main() -> None:
     findings.to_csv(OUT / "e4_achados.csv", index=False)
     result.to_csv(OUT / "e4_veredito.csv", index=False)
 
+    print("veredito com todas as camadas:")
     print(pd.crosstab(result["regime"], result["veredito"], margins=True).to_string())
+    territorial = []
+    for regime, part in result.groupby("regime"):
+        own = findings[(findings["regime"] == regime) & findings["camada"].isin(TERRITORIAL)]
+        territorial.append(rules.verdict(own, part["PROCESSO"]).rename(regime))
+    print("veredito só com as camadas territoriais:")
+    print(pd.concat(territorial, axis=1).apply(pd.Series.value_counts).fillna(0).astype(int))
+
     counted = findings[findings["classe"] != "borda"]
     per_process = counted.drop_duplicates(["regime", "regra", "PROCESSO"])
     print("processos por regra:")

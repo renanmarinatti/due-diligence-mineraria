@@ -32,6 +32,8 @@ def matches(rule: dict, hit: dict) -> bool:
         return False
     if "categoria" in rule and hit.get("categoria") not in rule["categoria"]:
         return False
+    if "regime" in rule and hit.get("regime") not in rule["regime"]:
+        return False
     return True
 
 

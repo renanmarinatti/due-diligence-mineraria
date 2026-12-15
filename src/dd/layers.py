@@ -36,9 +36,9 @@ def repair(gdf: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, int]:
     return gdf, int(invalid.sum())
 
 
-def processes(path: Path) -> gpd.GeoDataFrame:
+def processes(source: Path | gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """Um registro por processo, com a união dos polígonos e os atributos do primeiro."""
-    gdf, _ = repair(_read(path))
+    gdf, _ = repair(source if isinstance(source, gpd.GeoDataFrame) else _read(source))
     keep = ["PROCESSO", "FASE", "SUBS", "USO", "ULT_EVENTO"]
     attrs = gdf.groupby("PROCESSO", sort=True)[keep[1:]].first()
     shapes = gdf.dissolve(by="PROCESSO")[["geometry"]]
@@ -98,20 +98,33 @@ def caves() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(out, geometry=gdf.geometry.values, crs=CRS)
 
 
+def _read_clips(stem: str) -> gpd.GeoDataFrame:
+    """Junta os recortes de uma camada (em volta do registro e do licenciamento), sem repetir
+    feição: os retângulos dos dois grupos se sobrepõem."""
+    parts = [_read(p) for p in sorted(RAW.glob(f"{stem}*.geojson"))]
+    gdf = pd.concat(parts, ignore_index=True).drop_duplicates("id", ignore_index=True)
+    return gpd.GeoDataFrame(gdf, geometry="geometry", crs=CRS)
+
+
 def rivers() -> gpd.GeoDataFrame:
-    gdf = _read(RAW / "ibge_bc250_drenagem.geojson")
+    gdf = _read_clips("ibge_bc250_drenagem")
     out = pd.DataFrame({"ref": gdf["id"], "nome": gdf["nome"], "tipo": gdf["regime"]})
     return gpd.GeoDataFrame(out, geometry=gdf.geometry.values, crs=CRS)
 
 
 def water_bodies() -> gpd.GeoDataFrame:
-    gdf, _ = repair(_read(RAW / "ibge_bc250_massa_dagua.geojson"))
+    gdf, _ = repair(_read_clips("ibge_bc250_massa_dagua"))
     out = pd.DataFrame({"ref": gdf["id"], "nome": gdf["nome"], "tipo": gdf["tipomassadagua"]})
     return gpd.GeoDataFrame(out, geometry=gdf.geometry.values, crs=CRS)
 
 
-def mining_rights(path: Path) -> gpd.GeoDataFrame:
-    """Processos da ANM como camada: o direito minerário que já está em cima da área."""
-    gdf = processes(path)
+def mining_rights(*paths: Path) -> gpd.GeoDataFrame:
+    """Processos da ANM como camada: o direito minerário que já está em cima da área.
+
+    Vários recortes entram juntos; um polígono que aparece em dois (mesmo OBJECTID) conta uma
+    vez, antes de juntar os polígonos de cada processo."""
+    frames = [_read(p) for p in paths]
+    merged = pd.concat(frames, ignore_index=True).drop_duplicates("OBJECTID", ignore_index=True)
+    gdf = processes(gpd.GeoDataFrame(merged, geometry="geometry", crs=CRS))
     out = pd.DataFrame({"ref": gdf["PROCESSO"], "nome": gdf["SUBS"], "tipo": gdf["FASE"]})
     return gpd.GeoDataFrame(out, geometry=gdf.geometry.values, crs=CRS)

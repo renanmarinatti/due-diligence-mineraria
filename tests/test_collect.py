@@ -2,6 +2,7 @@ import zipfile
 
 import pytest
 
+from dd import collect
 from dd.collect import merged_boxes, read_manifest, safe_extract, write_manifest
 from dd.services import feature_key
 
@@ -65,3 +66,26 @@ def test_arcgis_box_query_dedupes_ids_and_pages(monkeypatch):
 def test_arcgis_box_query_refuses_missing_features(monkeypatch):
     with pytest.raises(RuntimeError, match="pedi 3"):
         _fake_service(monkeypatch, [1, 2, 3], [1, 3])
+
+
+def test_fetch_clip_resumes_from_saved_batches(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(layer, bbox):
+        calls.append(bbox[0])
+        # o retângulo 1 e o 2 devolvem a mesma feição "b": entra uma vez só
+        ids = {0: ["a"], 1: ["b"], 2: ["b", "c"], 3: ["d"], 4: ["e"]}[bbox[0]]
+        return [{"type": "Feature", "id": i, "properties": {}, "geometry": None} for i in ids]
+
+    monkeypatch.setitem(collect.FETCHERS, "falso", fake)
+    layer = {"tipo": "falso", "lote": 2}
+    boxes = [[i, 0, i + 1, 1] for i in range(5)]
+    batches = tmp_path / "lotes"
+    # primeira coleta "cai" depois do primeiro lote: só ele fica gravado
+    collect.save(
+        [{"type": "Feature", "id": "a", "properties": {}, "geometry": None}],
+        batches / "00000.geojson",
+    )
+    found = collect.fetch_clip(layer, boxes, batches)
+    assert sorted(calls) == [2, 3, 4]
+    assert sorted(found) == ["a", "b", "c", "d", "e"]
