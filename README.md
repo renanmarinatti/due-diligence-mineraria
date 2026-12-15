@@ -7,7 +7,7 @@ terras indígenas, cavernas e drenagem, e aponta a norma por trás de cada achad
 O cenário é o da prefeitura de Minas Gerais que regulariza a própria cascalheira pelo registro
 de extração. **Não é parecer jurídico.**
 
-Em construção. Inventário das fontes em [`docs/e0-inventario.md`](docs/e0-inventario.md).
+Em construção. Inventário das fontes em [`docs/e0-inventario.md`](docs/e0-inventario.md); o núcleo de sobreposição em [`docs/e1.md`](docs/e1.md).
 
 ## Como rodar
 ```bash
