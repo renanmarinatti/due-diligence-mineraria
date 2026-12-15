@@ -22,6 +22,27 @@ LAYER_LABELS = {
 }
 
 
+def process_order(number: str) -> tuple[int, int] | None:
+    """(ano, número) de um processo da ANM como "832879/2021"; None se não for um processo.
+    O número é sequencial dentro do ano, então a tupla ordena os processos no tempo."""
+    head, _, year = str(number).partition("/")
+    if not (head.isdigit() and year.isdigit()):
+        return None
+    return int(year), int(head)
+
+
+def mark_later(hits: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Marca `posterior` nos achados de direito minerário cujo processo é mais novo que o alvo.
+    Alvo que não é processo (uma poligonal nova) é sempre o mais novo."""
+    hits = hits.copy()
+    hits["posterior"] = False
+    rights = hits["camada"] == "direitos_minerarios"
+    for i in hits.index[rights]:
+        target, other = process_order(hits.at[i, key]), process_order(hits.at[i, "ref"])
+        hits.at[i, "posterior"] = bool(target and other and other > target)
+    return hits
+
+
 @dataclass
 class Layers:
     by_name: dict[str, gpd.GeoDataFrame]
@@ -64,7 +85,8 @@ def analyze(
     targets["area_ha"] = targets.geometry.map(geodesic_area_ha)
     search = config["busca_m"]
     hits = screen(targets, {name: (gdf, search[name]) for name, gdf in loaded.by_name.items()}, key)
-    parts = [rules.classify(hits.assign(regime=regime), config, loaded.extra)]
+    hits = mark_later(hits, key).assign(regime=regime)
+    parts = [rules.classify(hits, config, loaded.extra)]
     if "alvo" in config and regime == "registro":
         parts.append(rules.target_findings(targets, config, key))
     findings = pd.concat(parts, ignore_index=True)

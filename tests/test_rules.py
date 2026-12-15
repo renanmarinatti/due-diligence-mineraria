@@ -51,6 +51,30 @@ def test_rights_rule_depends_on_the_target_regime():
     assert rule_of(licensing) == "dm-disponibilidade"
 
 
+def test_later_title_over_target_is_information_not_encumbrance():
+    later = hit("direitos_minerarios", "AUTORIZAÇÃO DE PESQUISA", area=500, largura=20)
+    later["posterior"] = True
+    assert rule_of(later) == "dm-posterior"
+    later["regime"] = "licenciamento"
+    assert rule_of(later) == "dm-posterior"
+
+
+def test_process_order_and_later_marking():
+    from dd.analysis import mark_later, process_order
+
+    assert process_order("832879/2021") < process_order("100/2022")
+    assert process_order("830746/1980") < process_order("832879/2021")
+    assert process_order("talhao-norte") is None
+    hits = pd.DataFrame(
+        {
+            "PROCESSO": ["832879/2021", "832879/2021", "talhao-norte", "832879/2021"],
+            "camada": ["direitos_minerarios"] * 3 + ["ucs"],
+            "ref": ["830746/1980", "832900/2021", "830746/1980", "9999/2030"],
+        }
+    )
+    assert mark_later(hits, "PROCESSO")["posterior"].tolist() == [False, True, False, False]
+
+
 def test_touching_with_no_area_is_edge():
     assert rule_of(hit("terras_indigenas", "Regularizada", area=0)) == "borda"
 

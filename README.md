@@ -15,7 +15,7 @@ uv sync
 uv run python -m dd.collect   # baixa as fontes para data/raw/ (cerca de 90 MB)
 uv run python -m dd.e2        # regras nos 548 registros de extração de MG
 uv run python -m dd.report 832879/2021   # relatório em PDF de um processo
-uv run python -m dd.e4        # regras territoriais nos 6.155 processos de agregado de MG
+uv run python -m dd.e4        # regras completas nos 6.155 processos de agregado de MG
 uv run pytest
 ```
 

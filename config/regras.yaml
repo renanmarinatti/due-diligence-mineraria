@@ -10,6 +10,7 @@
 #
 # `regime: [registro]` ou `[licenciamento]` limita a regra a alvos de um regime; sem a chave,
 # vale para os dois.
+# `posterior: true` casa só com título de outro processo mais novo que o alvo (pelo número).
 # `conferir: true` marca regra cuja norma ainda precisa ser lida na fonte antes de valer.
 # Nada aqui é parecer jurídico.
 
@@ -105,6 +106,16 @@ regras:
     norma: "Lei 12.651/2012, art. 4º, II e III"
 
   # --- Outros direitos minerários
+  # Título mais novo que o alvo sobre a mesma área: a prioridade é do alvo, e quem fica
+  # onerado é o outro. Vem antes das demais regras de direitos (docs/e4.md, "Prioridade").
+  - id: dm-posterior
+    camada: direitos_minerarios
+    sobrepoe: true
+    posterior: true
+    classe: informacao
+    motivo: "Título posterior ao alvo sobre a mesma área: a prioridade é do alvo; conferir no cadastro da ANM por que os dois convivem"
+    norma: "Decreto-Lei 227/1967, art. 11, a (direito de prioridade)"
+    conferir: true
   - id: dm-disponibilidade
     camada: direitos_minerarios
     sobrepoe: true

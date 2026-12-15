@@ -34,6 +34,8 @@ def matches(rule: dict, hit: dict) -> bool:
         return False
     if "regime" in rule and hit.get("regime") not in rule["regime"]:
         return False
+    if "posterior" in rule and bool(hit.get("posterior", False)) != rule["posterior"]:
+        return False
     return True
 
 
