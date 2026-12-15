@@ -14,10 +14,12 @@ from dataclasses import asdict, dataclass
 
 import geopandas as gpd
 import pandas as pd
+from pyproj import Geod
 from shapely.geometry.base import BaseGeometry
 
 CRS = "EPSG:4674"
 METERS_PER_DEGREE = 111_320
+GEOD = Geod(ellps="GRS80")  # o elipsoide do SIRGAS 2000
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,7 @@ class Hit:
     distancia_m: float
     area_sobreposta_m2: float
     fracao_do_alvo: float
+    largura_media_m: float
 
 
 def utm_crs(geom: BaseGeometry) -> str:
@@ -38,6 +41,26 @@ def utm_crs(geom: BaseGeometry) -> str:
     if point.y >= 0 or not 18 <= zone <= 25:
         raise ValueError(f"fora do Brasil ao sul do equador: zona {zone}, latitude {point.y}")
     return f"EPSG:{31960 + zone}"
+
+
+def geodesic_area_ha(geom: BaseGeometry) -> float:
+    """Área no elipsoide, em hectares, como a ANM registra.
+
+    Para área, nenhuma projeção serve sem erro: no UTM, a escala varia de -0,04% no meridiano
+    central a mais de +0,1% na borda da zona, o bastante para pôr um processo de 5,00 ha acima
+    do limite de 5 ha. A área geodésica reproduz o campo AREA_HA do SIGMINE.
+    """
+    return abs(GEOD.geometry_area_perimeter(geom)[0]) / 1e4
+
+
+def mean_width(piece: BaseGeometry) -> float:
+    """Largura média de uma faixa: 2 x área / perímetro.
+
+    Para uma faixa longa e fina, é a largura dela; para um quadrado de lado L, dá L/2. Mede se
+    uma sobreposição é um fio ao longo da divisa (arredondamento de coordenada, erro de
+    digitalização) ou um pedaço de verdade, sem depender do tamanho da área-alvo.
+    """
+    return 2 * piece.area / piece.length if piece.length else 0.0
 
 
 def search_margin(geom: BaseGeometry, within_m: float) -> float:
@@ -68,7 +91,8 @@ def find(
         distance = local.distance(row.geometry)
         if distance > within_m:
             continue
-        overlap = local.intersection(row.geometry).area if distance == 0 else 0.0
+        piece = local.intersection(row.geometry) if distance == 0 else None
+        overlap = piece.area if piece is not None else 0.0
         hits.append(
             Hit(
                 camada=name,
@@ -78,6 +102,7 @@ def find(
                 distancia_m=round(distance, 2),
                 area_sobreposta_m2=round(overlap, 2),
                 fracao_do_alvo=round(overlap / local.area, 6) if local.area else 0.0,
+                largura_media_m=round(mean_width(piece), 3) if overlap else 0.0,
             )
         )
     return hits

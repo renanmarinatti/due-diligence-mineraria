@@ -1,0 +1,141 @@
+# Regras da due diligence, como dado. Cada achado do núcleo (camada, tipo, distância,
+# largura da sobreposição) recebe a primeira regra que casar, na ordem abaixo.
+#
+# Classes:
+#   impedimento   - a norma proíbe a atividade na área
+#   condicionante - a atividade depende de algo (autorização, estudo, órgão gestor)
+#   indicacao     - o dado sugere, mas a escala não permite afirmar
+#   borda         - sobreposição mais fina que a incerteza das camadas; mostrada, não contada
+#   informacao    - contexto útil, sem efeito por si só
+#
+# `conferir: true` marca regra cuja norma ainda precisa ser lida na fonte antes de valer.
+# Nada aqui é parecer jurídico.
+
+# Incerteza de posição de cada camada, em metros. Sobreposição com largura média menor que
+# isso é borda (docs/e2.md, "O limiar de borda").
+tolerancia_m:
+  direitos_minerarios: 1    # coordenadas do memorial, no mesmo sistema da ANM
+  ucs: 10                   # 0,2 mm na escala 1:50.000
+  terras_indigenas: 10      # idem
+
+# Distância de busca por camada, em metros: a maior distância que alguma regra usa.
+busca_m:
+  direitos_minerarios: 0
+  ucs: 3000
+  terras_indigenas: 8000
+  cavernas: 250
+  rios: 80
+  massas_dagua: 80
+
+regras:
+  # --- Terra indígena
+  - id: ti-sobreposicao
+    camada: terras_indigenas
+    sobrepoe: true
+    classe: impedimento
+    motivo: "Mineração em terra indígena depende de lei e de autorização do Congresso, que não existem"
+    norma: "Constituição, art. 176, §1º, e art. 231, §3º"
+  - id: ti-entorno
+    camada: terras_indigenas
+    distancia_max_m: 8000
+    classe: informacao
+    motivo: "Terra indígena a até 8 km: o licenciamento ambiental pode ter de ouvir a FUNAI"
+    norma: "Portaria Interministerial 60/2015, anexo I"
+    conferir: true
+
+  # --- Unidades de conservação
+  - id: uc-protecao-integral
+    camada: ucs
+    sobrepoe: true
+    tipo: ["Proteção Integral"]
+    classe: impedimento
+    motivo: "UC de proteção integral admite só uso indireto dos recursos naturais"
+    norma: "Lei 9.985/2000 (SNUC), art. 7º, §1º"
+  - id: uc-resex
+    camada: ucs
+    sobrepoe: true
+    categoria: ["Reserva Extrativista"]
+    classe: impedimento
+    motivo: "Exploração de recursos minerais é proibida em reserva extrativista"
+    norma: "Lei 9.985/2000 (SNUC), art. 18, §6º"
+  - id: uc-rppn
+    camada: ucs
+    sobrepoe: true
+    categoria: ["Reserva Particular do Patrimônio Natural"]
+    classe: impedimento
+    motivo: "Na RPPN só se permitem pesquisa científica e visitação"
+    norma: "Lei 9.985/2000 (SNUC), art. 21, §2º"
+  - id: uc-uso-sustentavel
+    camada: ucs
+    sobrepoe: true
+    classe: condicionante
+    motivo: "UC de uso sustentável: depende do plano de manejo e da autorização do órgão gestor"
+    norma: "Lei 9.985/2000 (SNUC), art. 7º, §2º, e art. 28"
+  - id: uc-entorno
+    camada: ucs
+    distancia_max_m: 3000
+    classe: informacao
+    motivo: "UC a até 3 km: conferir a zona de amortecimento no plano de manejo; sem ela, o licenciamento pode ter de ouvir o órgão gestor"
+    norma: "Lei 9.985/2000 (SNUC), art. 25; Resolução CONAMA 428/2010"
+    conferir: true
+
+  # --- Cavernas
+  - id: caverna-entorno
+    camada: cavernas
+    distancia_max_m: 250
+    classe: condicionante
+    motivo: "Caverna a até 250 m: a relevância (que o CANIE não traz) decide o que pode ser feito; exige estudo"
+    norma: "Decreto 99.556/1990 e alterações; Resolução CONAMA 347/2004, art. 4º, §3º"
+    conferir: true
+
+  # --- Água
+  - id: app-rio
+    camada: rios
+    distancia_max_m: 80
+    classe: indicacao
+    motivo: "Rio a até 80 m na base 1:250.000: possível APP (30 m ou mais); extração de cascalho em APP é de interesse social e depende de autorização"
+    norma: "Lei 12.651/2012, art. 3º, IX, f; art. 4º, I; art. 8º"
+  - id: app-massa-dagua
+    camada: massas_dagua
+    distancia_max_m: 80
+    classe: indicacao
+    motivo: "Lago ou represa a até 80 m na base 1:250.000: possível APP no entorno"
+    norma: "Lei 12.651/2012, art. 4º, II e III"
+
+  # --- Outros direitos minerários
+  - id: dm-disponibilidade
+    camada: direitos_minerarios
+    sobrepoe: true
+    tipo: ["DISPONIBILIDADE", "APTO PARA DISPONIBILIDADE"]
+    classe: condicionante
+    motivo: "Área em disponibilidade na ANM: não é livre; só entra por procedimento de disponibilidade"
+    norma: "Decreto-Lei 227/1967, art. 26; Decreto 9.406/2018, art. 8º"
+  - id: dm-registro-extracao
+    camada: direitos_minerarios
+    sobrepoe: true
+    tipo: ["REGISTRO DE EXTRAÇÃO", "REQUERIMENTO DE REGISTRO DE EXTRAÇÃO"]
+    classe: condicionante
+    motivo: "Área de registro de extração anterior: onerada, salvo anuência do órgão que o requereu"
+    norma: "Decreto 9.406/2018, art. 8º, V"
+  - id: dm-onerada
+    camada: direitos_minerarios
+    sobrepoe: true
+    classe: condicionante
+    motivo: "Área onerada por direito minerário de terceiro: o registro de extração depende de autorização expressa do titular"
+    norma: "Decreto 9.406/2018, art. 8º e art. 13, parágrafo único, I; ANM, serviço Requerer registro de extração mineral (gov.br)"
+
+# Regras sobre a própria área-alvo, não sobre camadas. A área é a geodésica (no elipsoide),
+# arredondada a duas casas como a ANM registra.
+alvo:
+  area_max_ha: 5
+  area_divergencia_ha: 0.01
+  regras:
+    - id: alvo-area
+      classe: condicionante
+      motivo: "Área acima de 5 ha, o máximo do registro de extração"
+      norma: "ANM, serviço Requerer registro de extração mineral (gov.br)"
+      conferir: true
+    - id: alvo-area-divergente
+      classe: informacao
+      motivo: "A área do polígono desenhado difere da área registrada no SIGMINE"
+      norma: ""

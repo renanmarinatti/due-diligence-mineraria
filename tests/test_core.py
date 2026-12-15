@@ -11,7 +11,7 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import Point, box
 
-from dd.core import find, screen, search_margin, utm_crs
+from dd.core import find, mean_width, screen, search_margin, utm_crs
 from dd.layers import processes
 
 E0, N0 = 600_000, 7_790_000  # perto de -44°, -20°
@@ -105,3 +105,20 @@ def test_processes_merges_polygons_of_one_process(tmp_path):
     out = processes(path)
     assert len(out) == 1
     assert out["poligonos"].iloc[0] == 2
+
+
+def test_mean_width_tells_a_sliver_from_a_real_overlap():
+    sliver = box(0, 0, 500, 0.05)  # 25 m² ao longo de 500 m: 5 cm de largura
+    assert mean_width(sliver) == pytest.approx(0.05, rel=1e-3)
+    assert mean_width(box(0, 0, 100, 100)) == pytest.approx(50)
+
+
+def test_partial_overlap_reports_its_width():
+    (hit,) = find(TARGET, layer(box(E0 + 90, N0 + 50, E0 + 200, N0 + 70)), "uc")
+    assert hit.largura_media_m == pytest.approx(2 * 200 / 60, abs=0.01)  # faixa de 10 x 20 m
+
+
+def test_geodesic_area_of_one_hectare():
+    from dd.core import geodesic_area_ha
+
+    assert geodesic_area_ha(TARGET) == pytest.approx(1.0, rel=2e-3)

@@ -43,7 +43,10 @@ def processes(path: Path) -> gpd.GeoDataFrame:
     attrs = gdf.groupby("PROCESSO", sort=True)[keep[1:]].first()
     shapes = gdf.dissolve(by="PROCESSO")[["geometry"]]
     out = shapes.join(attrs).reset_index()
-    out["poligonos"] = gdf.groupby("PROCESSO").size().reindex(out["PROCESSO"]).to_numpy()
+    grouped = gdf.groupby("PROCESSO")
+    out["poligonos"] = grouped.size().reindex(out["PROCESSO"]).to_numpy()
+    if "AREA_HA" in gdf:
+        out["area_registrada_ha"] = grouped["AREA_HA"].sum().reindex(out["PROCESSO"]).to_numpy()
     return gpd.GeoDataFrame(out, geometry="geometry", crs=CRS)
 
 
