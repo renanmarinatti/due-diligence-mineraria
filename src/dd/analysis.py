@@ -1,0 +1,67 @@
+"""A due diligence de ponta a ponta: carrega as camadas, roda o núcleo e aplica as regras.
+
+Serve à rodada do estado (E2) e ao relatório de um processo ou poligonal (E3).
+"""
+
+from dataclasses import dataclass
+
+import geopandas as gpd
+import pandas as pd
+
+from dd import layers, rules
+from dd.core import geodesic_area_ha, screen
+
+LAYER_LABELS = {
+    "direitos_minerarios": "Direito minerário",
+    "ucs": "Unidade de conservação",
+    "terras_indigenas": "Terra indígena",
+    "cavernas": "Caverna",
+    "rios": "Rio",
+    "massas_dagua": "Massa d'água",
+    "alvo": "Área do alvo",
+}
+
+
+@dataclass
+class Layers:
+    by_name: dict[str, gpd.GeoDataFrame]
+    extra: pd.DataFrame
+
+
+def load_layers() -> Layers:
+    ucs = layers.cnuc()
+    by_name = {
+        "direitos_minerarios": layers.mining_rights(layers.RAW / "sigmine_mg_vizinhos.geojson"),
+        "ucs": ucs,
+        "terras_indigenas": layers.indigenous_lands(),
+        "cavernas": layers.caves(),
+        "rios": layers.rivers(),
+        "massas_dagua": layers.water_bodies(),
+    }
+    extra = pd.DataFrame(
+        {
+            "camada": "ucs",
+            "ref": ucs["ref"],
+            "categoria": ucs["categoria"],
+            "criacao": ucs["criacao"],
+        }
+    )
+    return Layers(by_name, extra)
+
+
+def analyze(
+    targets: gpd.GeoDataFrame, loaded: Layers, config: dict, key: str = "PROCESSO"
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Achados classificados e veredito por alvo."""
+    targets = targets.copy()
+    targets["area_ha"] = targets.geometry.map(geodesic_area_ha)
+    search = config["busca_m"]
+    hits = screen(targets, {name: (gdf, search[name]) for name, gdf in loaded.by_name.items()}, key)
+    findings = pd.concat(
+        [rules.classify(hits, config, loaded.extra), rules.target_findings(targets, config, key)],
+        ignore_index=True,
+    )
+    keep = [c for c in [key, "FASE", "SUBS", "area_ha", "area_registrada_ha"] if c in targets]
+    result = pd.DataFrame(targets[keep])
+    result["veredito"] = rules.verdict(findings, result[key], key).to_numpy()
+    return findings, result

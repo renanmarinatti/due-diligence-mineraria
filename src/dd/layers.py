@@ -72,6 +72,7 @@ def cnuc(uf: str = "MINAS GERAIS") -> gpd.GeoDataFrame:
             "tipo": gdf["grupo"],
             "categoria": gdf["categoria"],
             "esfera": gdf["esfera"],
+            "criacao": gdf["cria_ano"],
         }
     )
     return gpd.GeoDataFrame(out, geometry=gdf.geometry.values, crs=CRS)
