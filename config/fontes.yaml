@@ -1,0 +1,72 @@
+# Fontes públicas do case. Tudo aberto, sem conta. Coordenadas em SIRGAS 2000 (EPSG:4674),
+# longitude primeiro: é o sistema nativo do SIGMINE e o único em que o retângulo dos WFS do
+# ICMBio e do IBGE funciona.
+# Campos com nome de pessoa (titular no SIGMINE) não são pedidos.
+
+# Minas Gerais com folga; serve só para recortar camadas nacionais.
+retangulo: &mg [-51.1, -22.95, -39.8, -14.2]
+
+# Arquivos fixos, baixados inteiros.
+arquivos:
+  - arquivo: shp_cnuc_2025_08.zip
+    url: https://dados.mma.gov.br/dataset/44b6dc8a-dc82-4a84-8d95-1b0da7c85dac/resource/6ba9a557-87e8-4882-acb7-b3e0f0ea192d/download/shp_cnuc_2025_08.zip
+    extrair: true
+    descricao: "Cadastro Nacional de Unidades de Conservação (MMA), UCs das três esferas, agosto de 2025"
+
+# Camadas de serviço de mapa, baixadas como GeoJSON.
+camadas:
+  - arquivo: sigmine_mg_registro_extracao.geojson
+    tipo: arcgis
+    url: https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0
+    filtro: "UF = 'MG' AND FASE LIKE '%REGISTRO DE EXTRA%'"
+    campos: [PROCESSO, NUMERO, ANO, FASE, SUBS, USO, AREA_HA, UF, ULT_EVENTO, OBJECTID]
+    pagina: 100
+  - arquivo: sigmine_mg_licenciamento.geojson
+    tipo: arcgis
+    url: https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0
+    filtro: "UF = 'MG' AND FASE LIKE '%LICENCIAMENTO%'"
+    campos: [PROCESSO, NUMERO, ANO, FASE, SUBS, USO, AREA_HA, UF, ULT_EVENTO, OBJECTID]
+    pagina: 100
+  - arquivo: funai_terras_indigenas_mg.geojson
+    tipo: wfs
+    url: https://geoserver.funai.gov.br/geoserver/Funai/ows
+    camada: Funai:tis_poligonais
+    versao: "1.0.0"
+    retangulo: *mg
+  - arquivo: icmbio_ucs_federais_mg.geojson
+    tipo: wfs
+    url: https://geoservicos.inde.gov.br/geoserver/ICMBio/ows
+    camada: ICMBio:limiteucsfederais_a
+    retangulo: *mg
+  - arquivo: canie_cavernas_mg.geojson
+    tipo: wfs
+    url: https://geoservicos.inde.gov.br/geoserver/ICMBio/ows
+    camada: ICMBio:canie_052026_p
+    retangulo: *mg
+    pagina: 5000
+
+# Camadas lidas só em volta de cada processo de registro de extração (retângulo do processo
+# com margem), porque inteiras seriam grandes demais para o que o case usa.
+recortes:
+  alvos: sigmine_mg_registro_extracao.geojson
+  margem_graus: 0.01  # cerca de 1,1 km; a maior faixa de APP de rio é 500 m
+  camadas:
+    - arquivo: sigmine_mg_vizinhos.geojson
+      tipo: arcgis
+      url: https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0
+      filtro: "1 = 1"
+      campos: [PROCESSO, NUMERO, ANO, FASE, SUBS, USO, AREA_HA, UF, ULT_EVENTO, OBJECTID]
+      pagina: 100
+      chave: OBJECTID
+    # A base de 1:100.000 do IBGE não cobre MG (só ES, GO/DF, AL, SE, RS e AC); a de
+    # 1:250.000 cobre o país. A escala grosseira limita a APP, e o case diz isso.
+    - arquivo: ibge_bc250_drenagem.geojson
+      tipo: wfs
+      url: https://geoservicos.ibge.gov.br/geoserver/ows
+      camada: CCAR:BC250_2023_Trecho_Drenagem_L
+      chave: id
+    - arquivo: ibge_bc250_massa_dagua.geojson
+      tipo: wfs
+      url: https://geoservicos.ibge.gov.br/geoserver/ows
+      camada: CCAR:BC250_2023_Massa_Dagua_A
+      chave: id

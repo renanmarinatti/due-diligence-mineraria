@@ -1,0 +1,26 @@
+# Dependências
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Dados: as camadas se baixam de novo com um comando
+# (uv run python -m dd.collect). Só o manifesto entra no Git.
+data/raw/*
+!data/raw/manifesto.csv
+data/interim/
+
+# Ambiente e segredos
+.env
+.env.*
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/*
+.idea/
+data/coleta.log

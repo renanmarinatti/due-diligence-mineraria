@@ -1,0 +1,38 @@
+[project]
+name = "due-diligence-mineraria"
+version = "0.1.0"
+description = "Uma área está livre na ANM e sem impedimento legal? Due diligence de direitos minerários por script, com dados públicos."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "geopandas>=1.2.1",
+    "pandas",
+    "pyproj>=3.8.0",
+    "pyyaml",
+    "requests",
+    "shapely>=2.2.0",
+    "truststore>=0.10.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "dd"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
