@@ -57,10 +57,10 @@ def analyze(
     targets["area_ha"] = targets.geometry.map(geodesic_area_ha)
     search = config["busca_m"]
     hits = screen(targets, {name: (gdf, search[name]) for name, gdf in loaded.by_name.items()}, key)
-    findings = pd.concat(
-        [rules.classify(hits, config, loaded.extra), rules.target_findings(targets, config, key)],
-        ignore_index=True,
-    )
+    parts = [rules.classify(hits, config, loaded.extra)]
+    if "alvo" in config:
+        parts.append(rules.target_findings(targets, config, key))
+    findings = pd.concat(parts, ignore_index=True)
     keep = [c for c in [key, "FASE", "SUBS", "area_ha", "area_registrada_ha"] if c in targets]
     result = pd.DataFrame(targets[keep])
     result["veredito"] = rules.verdict(findings, result[key], key).to_numpy()
