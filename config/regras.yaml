@@ -88,7 +88,9 @@ regras:
     distancia_max_m: 250
     classe: condicionante
     motivo: "Caverna a até 250 m: a relevância (que o CANIE não traz) decide o que pode ser feito; exige estudo"
-    norma: "Decreto 99.556/1990 e alterações; Resolução CONAMA 347/2004, art. 4º, §3º"
+    # O Decreto 10.935/2022 revogou o 99.556/1990 (art. 12); os arts. 4º e 6º estão sob a
+    # ADPF 935 no STF. Os 250 m vêm da Resolução CONAMA 347/2004, ainda a conferir.
+    norma: "Decreto 10.935/2022, arts. 2º a 6º (arts. 4º e 6º sob a ADPF 935); Resolução CONAMA 347/2004, art. 4º, §3º"
     conferir: true
 
   # --- Água
